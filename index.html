@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-density="comfortable">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BitBench v4.1 - Industrial Data Converter</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="description" content="64-bit base converter with PLC data types, Modbus CRC, IEEE 754 floats, and bit manipulation for industrial automation professionals.">
+    <meta name="theme-color" content="#1a6bb5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="BitBench">
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- Icons -->
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --brand-blue: #1a6bb5;
+            --brand-blue-light: #2a7bc5;
+            --brand-blue-dark: #0f4a7a;
+            --brand-orange: #e8922a;
+            --brand-orange-light: #f5a03d;
+            --brand-orange-dark: #c97a1f;
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #0d1a2d;
+            --bg-secondary: #132238;
+            --bg-tertiary: #0a1422;
+            --bg-input: #1a3050;
+            --border-color: #1e3a5f;
+            --border-hover: #2a5080;
+            --text-primary: #f0f4f8;
+            --text-secondary: #a0b4c8;
+            --text-muted: #607890;
+            --accent: var(--brand-orange);
+            --accent-hover: var(--brand-orange-light);
+            --highlight: var(--brand-blue-light);
+            --success: #2eaa4f;
+            --warning: #e8922a;
+            --error: #e85a5a;
+            --drag-bg: rgba(42, 123, 197, 0.1);
+            --btn-bg: var(--bg-input);
+        }
+
+        [data-theme="light"] {
+            --bg-primary: #f5f7fa;
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #e8edf2;
+            --bg-input: #ffffff;
+            --border-color: #d0dae5;
+            --border-hover: var(--brand-blue);
+            --text-primary: #1a2a3a;
+            --text-secondary: #4a5a6a;
+            --text-muted: #7a8a9a;
+            --accent: var(--brand-orange);
+            --accent-hover: var(--brand-orange-dark);
+            --highlight: var(--brand-blue);
+            --success: #28964a;
+            --warning: #c97a1f;
+            --error: #c94a4a;
+            --drag-bg: rgba(26, 107, 181, 0.1);
+            --btn-bg: var(--bg-input);
+        }
+
+        [data-theme="high-contrast"] {
+            --bg-primary: #000000;
+            --bg-secondary: #000000;
+            --bg-tertiary: #111111;
+            --bg-input: #000000;
+            --border-color: #FFFF00;
+            --border-hover: #FFFFFF;
+            --text-primary: #FFFFFF;
+            --text-secondary: #FFFF00;
+            --text-muted: #00FF00;
+            --accent: #FFFF00;
+            --accent-hover: #FFA500;
+            --highlight: #00FFFF;
+            --success: #00FF00;
+            --warning: #FFA500;
+            --error: #FF0000;
+            --drag-bg: rgba(255, 255, 0, 0.2);
+            --btn-bg: #111111;
+        }
+
+        [data-density="compact"] .panel { padding: 8px; margin-bottom: 8px; }
+        [data-density="compact"] .panel-header { margin-bottom: 6px; padding-bottom: 4px; }
+        [data-density="compact"] .input-row { margin-bottom: 6px; }
+        [data-density="compact"] input, [data-density="compact"] select, [data-density="compact"] .btn, [data-density="compact"] .base-tab { padding: 4px 6px; font-size: 11px; height: 24px; }
+        [data-density="compact"] .output-item, [data-density="compact"] .info-item, [data-density="compact"] .dtype-item { padding: 4px 6px; }
+        [data-density="compact"] .bit-cell { width: 14px; height: 20px; }
+        [data-density="compact"] .bit-value { font-size: 9px; }
+        [data-density="compact"] h1 { font-size: 18px; }
+        [data-density="compact"] .logo-icon { width: 28px; height: 28px; font-size: 14px; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 16px;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        .container { max-width: 800px; margin: 0 auto; }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .logo { display: flex; align-items: center; gap: 10px; }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--brand-blue) 0%, var(--brand-blue-dark) 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: white;
+            font-family: 'Consolas', monospace;
+        }
+
+        [data-theme="high-contrast"] .logo-icon {
+            background: #000;
+            border: 2px solid var(--accent);
+            color: var(--accent);
+        }
+
+        h1 { color: var(--highlight); font-weight: 600; font-size: 22px; }
+
+        .header-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+        .mode-toggle {
+            display: flex;
+            background: var(--bg-tertiary);
+            border-radius: 6px;
+            padding: 3px;
+            border: 1px solid var(--border-color);
+        }
+
+        .mode-btn {
+            padding: 5px 12px;
+            background: transparent;
+            border: none;
+            border-radius: 4px;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .mode-btn.active { background: var(--brand-blue); color: white; }
+        [data-theme="high-contrast"] .mode-btn.active { background: var(--accent); color: black; }
+        .mode-btn:hover:not(.active) { color: var(--text-primary); }
+
+        .theme-toggle, .endian-toggle, .density-toggle { display: flex; align-items: center; gap: 6px; }
+        .theme-toggle span, .endian-toggle span, .density-toggle span { font-size: 10px; color: var(--text-secondary); }
+
+        .toggle-switch {
+            position: relative;
+            width: 42px;
+            height: 22px;
+            background: var(--bg-input);
+            border: 2px solid var(--border-color);
+            border-radius: 11px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .toggle-switch:hover { border-color: var(--accent); }
+
+        .toggle-slider {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 14px;
+            height: 14px;
+            background: var(--accent);
+            border-radius: 50%;
+            transition: transform 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 8px;
+        }
+
+        [data-theme="light"] .toggle-slider { transform: translateX(20px); }
+        [data-theme="high-contrast"] .toggle-slider { transform: translateX(10px); background: #FFFF00; border: 1px solid #000; }
+        .toggle-slider::before { content: '🌙'; font-size: 8px; }
+        [data-theme="light"] .toggle-slider::before { content: '☀️'; }
+        [data-theme="high-contrast"] .toggle-slider::before { content: '👁️'; color: black; }
+
+        .subtitle {
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            font-size: 11px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .subtitle-controls { display: flex; gap: 6px; align-items: center; }
+
+        .keyboard-hint {
+            font-size: 9px;
+            color: var(--text-muted);
+            background: var(--bg-tertiary);
+            padding: 3px 6px;
+            border-radius: 4px;
+        }
+
+        .keyboard-hint kbd {
+            background: var(--bg-input);
+            padding: 1px 4px;
+            border-radius: 2px;
+            font-family: 'Consolas', monospace;
+            font-size: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .template-btn {
+            padding: 3px 8px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 9px;
+            transition: all 0.2s;
+        }
+
+        .template-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+        .panels-container { display: flex; flex-direction: column; gap: 12px; }
+
+        .panel {
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            padding: 14px;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s;
+        }
+
+        .panel.dragging { opacity: 0.5; transform: scale(0.98); }
+        .panel.drag-over { border-color: var(--accent); background: var(--drag-bg); }
+        .panel.hidden { display: none; }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .panel-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--accent);
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .drag-handle {
+            cursor: grab;
+            color: var(--text-muted);
+            font-size: 14px;
+            padding: 2px 4px;
+            border-radius: 3px;
+            transition: all 0.2s;
+        }
+
+        .drag-handle:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .drag-handle:active { cursor: grabbing; }
+
+        .input-row { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+        .input-group { flex: 1; min-width: 160px; }
+        .input-group.small { flex: 0 0 auto; min-width: 80px; }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: var(--text-secondary);
+            font-size: 10px;
+            font-weight: 500;
+        }
+
+        .base-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+
+        .base-tab {
+            padding: 6px 10px;
+            background: var(--bg-input);
+            border: 2px solid var(--border-color);
+            border-radius: 4px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .base-tab:hover { border-color: var(--highlight); color: var(--text-primary); }
+        .base-tab.active { background: var(--brand-blue); border-color: var(--brand-blue); color: #fff; font-weight: 600; }
+        [data-theme="high-contrast"] .base-tab.active { background: var(--accent); color: black; border-color: var(--accent); }
+
+        .float-options { display: flex; gap: 8px; align-items: center; height: 100%; }
+        .radio-label { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text-secondary); cursor: pointer; }
+        .radio-label input { accent-color: var(--accent); }
+
+        input[type="text"], input[type="number"], select {
+            width: 100%;
+            padding: 8px 10px;
+            background: var(--bg-input);
+            border: 2px solid var(--border-color);
+            border-radius: 5px;
+            color: var(--text-primary);
+            font-size: 14px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            transition: border-color 0.2s;
+        }
+
+        input:focus, select:focus { outline: none; border-color: var(--accent); }
+        input::placeholder { color: var(--text-muted); }
+
+        .checkbox-group { display: flex; align-items: center; gap: 6px; }
+        .checkbox-group input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); }
+        .checkbox-group label { margin: 0; cursor: pointer; font-size: 11px; }
+        .hint { font-size: 10px; color: var(--text-muted); margin-top: 5px; }
+
+        .btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
+
+        .btn {
+            padding: 5px 10px;
+            background: var(--btn-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 4px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 10px;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .btn:hover { border-color: var(--accent); color: var(--accent); }
+        .btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+        [data-theme="high-contrast"] .btn.active { color: black; }
+        .btn.primary { background: var(--brand-blue); border-color: var(--brand-blue); color: #fff; }
+        [data-theme="high-contrast"] .btn.primary { background: var(--bg-input); border-color: var(--accent); color: var(--accent); }
+        .btn.primary:hover { background: var(--brand-blue-light); border-color: var(--brand-blue-light); }
+        .btn-icon { font-size: 12px; }
+
+        .output-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+
+        .output-item {
+            background: var(--bg-tertiary);
+            border-radius: 5px;
+            padding: 8px 10px;
+            border: 1px solid var(--border-color);
+            transition: background 0.3s;
+        }
+
+        .output-item.full-width { grid-column: 1 / -1; }
+
+        .output-label {
+            font-size: 9px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--highlight);
+            margin-bottom: 3px;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .output-value {
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 12px;
+            word-break: break-all;
+            color: var(--text-primary);
+            min-height: 16px;
+        }
+
+        .output-value.empty { color: var(--text-muted); font-style: italic; }
+        .output-value.warning { color: var(--warning); }
+
+        .copy-btn {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 2px 5px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 8px;
+            transition: all 0.2s;
+        }
+
+        .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+        .copy-btn.copied { background: var(--success); border-color: var(--success); color: #fff; }
+
+        .error-display {
+            background: #4a1a1a;
+            border: 1px solid #8b2525;
+            color: #ff8a8a;
+            padding: 8px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            font-size: 11px;
+        }
+
+        [data-theme="light"] .error-display { background: #fee; border-color: #e88; color: #a33; }
+
+        .bit-controls { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
+        .bit-controls select { width: auto; padding: 4px 8px; font-size: 10px; }
+
+        .bit-grid-container {
+            background: var(--bg-tertiary);
+            border-radius: 5px;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            overflow-x: auto;
+        }
+
+        .bit-row { display: flex; margin-bottom: 4px; align-items: center; min-width: fit-content; }
+        .bit-row:last-child { margin-bottom: 0; }
+
+        .bit-row-label {
+            font-size: 8px;
+            color: var(--text-muted);
+            width: 40px;
+            flex-shrink: 0;
+            text-align: right;
+            padding-right: 6px;
+            font-family: 'Consolas', 'Monaco', monospace;
+        }
+
+        .bit-group { display: flex; }
+
+        .bit-cell {
+            width: 18px;
+            height: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border-radius: 2px;
+            transition: all 0.15s;
+            margin: 0 1px;
+        }
+
+        .bit-cell:hover { background: var(--border-color); }
+        .bit-value { font-family: 'Consolas', 'Monaco', monospace; font-size: 11px; font-weight: 600; color: var(--text-muted); }
+        .bit-cell.active .bit-value { color: var(--accent); }
+        .bit-index { font-size: 6px; color: var(--text-muted); opacity: 0.6; }
+        .byte-separator { width: 5px; }
+        .word-separator { width: 10px; }
+
+        .endian-badge {
+            display: inline-block;
+            padding: 3px 6px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 3px;
+            font-size: 9px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .endian-badge.big { border-color: var(--brand-blue); color: var(--brand-blue); }
+        .endian-badge.little { border-color: var(--accent); color: var(--accent); }
+        [data-theme="high-contrast"] .endian-badge.big, [data-theme="high-contrast"] .endian-badge.little { color: var(--accent); border-color: var(--accent); }
+
+        .data-types-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+        @media (max-width: 600px) { .data-types-grid { grid-template-columns: repeat(2, 1fr); } }
+
+        .dtype-item { background: var(--bg-tertiary); border-radius: 4px; padding: 6px 8px; border: 1px solid var(--border-color); }
+        .dtype-label { font-size: 8px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); margin-bottom: 2px; }
+        .dtype-value { font-family: 'Consolas', 'Monaco', monospace; font-size: 11px; color: var(--text-primary); }
+        .dtype-value.overflow { color: var(--error); font-size: 9px; }
+        .dtype-range { font-size: 7px; color: var(--text-muted); margin-top: 1px; }
+
+        .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        .info-item { background: var(--bg-tertiary); border-radius: 5px; padding: 8px 10px; border: 1px solid var(--border-color); }
+        .info-item.full-width { grid-column: 1 / -1; }
+        .info-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--highlight); margin-bottom: 4px; font-weight: 600; }
+        .info-value { font-family: 'Consolas', 'Monaco', monospace; font-size: 12px; color: var(--text-primary); }
+        .info-details { font-size: 8px; color: var(--text-muted); margin-top: 2px; }
+
+        .modbus-registers { display: flex; gap: 8px; flex-wrap: wrap; }
+        .modbus-reg { background: var(--bg-input); padding: 6px 10px; border-radius: 4px; text-align: center; border: 1px solid var(--border-color); }
+        .modbus-reg-label { font-size: 8px; color: var(--text-muted); margin-bottom: 2px; }
+        .modbus-reg-value { font-family: 'Consolas', monospace; font-size: 11px; color: var(--text-primary); }
+
+        .ascii-display { background: var(--bg-tertiary); border-radius: 5px; padding: 8px 10px; border: 1px solid var(--border-color); }
+        .ascii-chars { font-family: 'Consolas', 'Monaco', monospace; font-size: 12px; display: flex; flex-wrap: wrap; gap: 3px; }
+        .ascii-char { display: inline-flex; align-items: center; justify-content: center; padding: 2px 5px; background: var(--bg-input); border-radius: 3px; min-width: 24px; text-align: center; }
+        .ascii-char.non-printable { color: var(--text-muted); font-size: 8px; }
+
+        .extractor-row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+        .extractor-row .input-group { min-width: 70px; flex: 0 0 auto; }
+        .extractor-result { flex: 1; min-width: 150px; }
+
+        .crc-controls { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+        .crc-slider-container { flex: 1; display: flex; align-items: center; gap: 8px; }
+        .crc-slider { flex: 1; height: 4px; background: var(--border-color); border-radius: 2px; appearance: none; outline: none; }
+        .crc-slider::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); cursor: pointer; }
+
+        .history-list { display: flex; flex-direction: column; gap: 4px; max-height: 150px; overflow-y: auto; }
+        .history-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 4px; cursor: pointer; transition: all 0.2s; }
+        .history-item:hover { border-color: var(--accent); background: var(--bg-input); }
+        .history-val { font-family: 'Consolas', monospace; font-size: 11px; color: var(--text-primary); }
+        .history-meta { font-size: 9px; color: var(--text-muted); }
+
+        .brand-footer { text-align: center; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border-color); color: var(--text-muted); font-size: 10px; }
+        .brand-footer span { color: var(--highlight); font-weight: 600; }
+
+        .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--success); color: white; padding: 10px 20px; border-radius: 6px; font-size: 13px; font-weight: 500; opacity: 0; transition: opacity 0.3s; z-index: 1000; }
+        .toast.show { opacity: 1; }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 1000; opacity: 0; visibility: hidden; transition: all 0.3s; }
+        .modal-overlay.show { opacity: 1; visibility: visible; }
+        .modal { background: var(--bg-secondary); border-radius: 10px; padding: 20px; max-width: 400px; width: 90%; border: 1px solid var(--border-color); }
+        .modal-title { font-size: 16px; font-weight: 600; color: var(--text-primary); margin-bottom: 12px; }
+        .modal-body { margin-bottom: 16px; }
+        .modal-body textarea { width: 100%; height: 120px; background: var(--bg-input); border: 2px solid var(--border-color); border-radius: 6px; color: var(--text-primary); padding: 10px; font-family: 'Consolas', monospace; font-size: 11px; resize: vertical; }
+        .modal-body textarea:focus { outline: none; border-color: var(--accent); }
+        .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">
+                <div class="logo-icon">BB</div>
+                <h1>BitBench v4.1</h1>
+            </div>
+            <div class="header-controls">
+                <div class="mode-toggle">
+                    <button class="mode-btn" id="simpleModeBtn">Simple</button>
+                    <button class="mode-btn active" id="advancedModeBtn">Advanced</button>
+                </div>
+                <div class="density-toggle">
+                     <button class="btn" id="densityBtn" title="Toggle Density" style="padding: 4px 8px;">Compact</button>
+                </div>
+                <div class="endian-toggle">
+                    <span>Endian:</span>
+                    <button class="btn" id="endianBtn" style="padding: 4px 8px; font-size: 10px;">Little</button>
+                </div>
+                <div class="theme-toggle">
+                    <div class="toggle-switch" id="themeToggle" title="Cycle: Dark / Light / High Contrast">
+                        <div class="toggle-slider"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="subtitle">
+            <span>Industrial Data Converter & Bit Manipulation Tool</span>
+            <div class="subtitle-controls">
+                <span class="keyboard-hint"><kbd>C</kbd> Clear <kbd>I</kbd> Invert <kbd>←</kbd><kbd>→</kbd> Shift</span>
+                <button class="template-btn" id="exportTemplateBtn" title="Export Layout">💾 Export</button>
+                <button class="template-btn" id="importTemplateBtn" title="Import Layout">📂 Import</button>
+            </div>
+        </div>
+
+        <div class="panels-container" id="panelsContainer">
+            <div class="panel" id="panel-input" data-panel="input" data-fixed="true">
+                <div class="panel-header"><div class="panel-title">Input</div></div>
+                <div id="errorDisplay" class="error-display" style="display: none;"></div>
+                <div class="input-row">
+                    <div class="input-group">
+                        <label>Input Base</label>
+                        <div class="base-tabs">
+                            <button class="base-tab active" data-base="10">Dec</button>
+                            <button class="base-tab" data-base="2">Bin</button>
+                            <button class="base-tab" data-base="16">Hex</button>
+                            <button class="base-tab" data-base="8">Oct</button>
+                            <button class="base-tab" data-base="float">Float</button>
+                            <button class="base-tab" data-base="ascii">ASCII</button>
+                            <button class="base-tab" data-base="custom">Custom</button>
+                        </div>
+                    </div>
+                    <div class="input-group small" id="customBaseWrapper" style="display: none;">
+                        <label>Base</label>
+                        <input type="number" id="customBase" min="2" max="16" value="8" />
+                    </div>
+                    <div class="input-group small" id="floatOptionsWrapper" style="display: none; min-width: 120px;">
+                        <label>Precision</label>
+                        <div class="float-options">
+                            <label class="radio-label"><input type="radio" name="floatPrec" value="32" checked> F32</label>
+                            <label class="radio-label"><input type="radio" name="floatPrec" value="64"> F64</label>
+                        </div>
+                    </div>
+                    <div class="input-group" style="flex: 0 0 auto;">
+                        <label>&nbsp;</label>
+                        <div class="checkbox-group" id="signedWrapper">
+                            <input type="checkbox" id="signedMode" />
+                            <label for="signedMode">Signed (Two's Complement)</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>Value <span style="color: var(--text-muted);">(0x, 0b, 16#, 2# prefixes supported)</span></label>
+                    <input type="text" id="valueInput" placeholder="Enter a number..." autocomplete="off" />
+                    <p class="hint" id="inputHint">Enter a decimal number (0-9)</p>
+                </div>
+                <div class="btn-group" style="margin-top: 10px;">
+                    <button class="btn" id="shiftLeftBtn" title="Shift Left (←)"><span class="btn-icon">≪</span> SHL</button>
+                    <button class="btn" id="shiftRightBtn" title="Shift Right (→)"><span class="btn-icon">≫</span> SHR</button>
+                    <button class="btn" id="rotateLeftBtn" title="Rotate Left"><span class="btn-icon">↺</span> ROL</button>
+                    <button class="btn" id="rotateRightBtn" title="Rotate Right"><span class="btn-icon">↻</span> ROR</button>
+                    <button class="btn" id="clearBitsBtn" title="Clear (C)">Clear</button>
+                    <button class="btn" id="invertBitsBtn" title="Invert (I)">Invert</button>
+                </div>
+                <div class="btn-group" style="margin-top: 6px;">
+                     <button class="btn" onclick="applyEndianPattern('ABCD')" title="Big Endian (No Change)">ABCD</button>
+                     <button class="btn" onclick="applyEndianPattern('DCBA')" title="Little Endian (Reverse)">DCBA</button>
+                     <button class="btn" onclick="applyEndianPattern('BADC')" title="Byte Swap">BADC</button>
+                     <button class="btn" onclick="applyEndianPattern('CDAB')" title="Word Swap">CDAB</button>
+                </div>
+            </div>
+
+            <div class="panel" id="panel-conversions" data-panel="conversions" data-fixed="true">
+                <div class="panel-header">
+                    <div class="panel-title">Conversions</div>
+                    <button class="btn primary" id="copyAllBtn" style="padding: 4px 10px; font-size: 10px;">📋 Copy All</button>
+                </div>
+                <div class="output-grid">
+                    <div class="output-item"><div class="output-label">Decimal<button class="copy-btn" onclick="copyValue('decOutput')">Copy</button></div><div class="output-value empty" id="decOutput">—</div></div>
+                    <div class="output-item"><div class="output-label">Hexadecimal<button class="copy-btn" onclick="copyValue('hexOutput')">Copy</button></div><div class="output-value empty" id="hexOutput">—</div></div>
+                    <div class="output-item"><div class="output-label">Octal<button class="copy-btn" onclick="copyValue('octOutput')">Copy</button></div><div class="output-value empty" id="octOutput">—</div></div>
+                    <div class="output-item"><div class="output-label">BCD<button class="copy-btn" onclick="copyValue('bcdOutput')">Copy</button></div><div class="output-value empty" id="bcdOutput">—</div></div>
+                    <div class="output-item"><div class="output-label">Gray Code<button class="copy-btn" onclick="copyValue('grayOutput')">Copy</button></div><div class="output-value empty" id="grayOutput">—</div></div>
+                    <div class="output-item"><div class="output-label">IP Address (32-bit)<button class="copy-btn" onclick="copyValue('ipOutput')">Copy</button></div><div class="output-value empty" id="ipOutput">—</div></div>
+                    <div class="output-item full-width"><div class="output-label">Binary<button class="copy-btn" onclick="copyValue('binOutput')">Copy</button></div><div class="output-value empty" id="binOutput">—</div></div>
+                </div>
+                <div class="ascii-display" style="margin-top: 8px;">
+                    <div class="output-label" style="margin-bottom: 4px;">ASCII Characters (bytes)</div>
+                    <div class="ascii-chars" id="asciiOutput">—</div>
+                </div>
+            </div>
+
+            <div class="panel" id="panel-binaryeditor" data-panel="binaryeditor" draggable="true">
+                <div class="panel-header"><div class="panel-title"><span class="drag-handle" title="Drag to reorder">⋮⋮</span>64-bit Binary Editor</div></div>
+                <div class="bit-controls">
+                    <select id="bitGrouping"><option value="4">4-bit nibbles</option><option value="8">8-bit bytes</option><option value="16">16-bit words</option></select>
+                    <span class="endian-badge little" id="endianBadge">Little Endian</span>
+                </div>
+                <div class="bit-grid-container"><div id="bitGrid"></div></div>
+            </div>
+
+            <div class="panel" id="panel-bitwise" data-panel="bitwise" draggable="true">
+                <div class="panel-header"><div class="panel-title"><span class="drag-handle" title="Drag to reorder">⋮⋮</span>Bitwise Logic</div></div>
+                <div class="input-row"><div class="input-group"><label>Mask Value (Hex/Dec)</label><input type="text" id="maskInput" placeholder="e.g. 0xFFFF" /></div></div>
+                <div class="btn-group">
+                    <button class="btn" onclick="doBitwise('AND')">AND</button>
+                    <button class="btn" onclick="doBitwise('OR')">OR</button>
+                    <button class="btn" onclick="doBitwise('XOR')">XOR</button>
+                    <button class="btn" onclick="doBitwise('NAND')">NAND</button>
+                    <button class="btn" onclick="doBitwise('NOR')">NOR</button>
+                </div>
+            </div>
+
+            <div class="panel" id="panel-extractor" data-panel="extractor" draggable="true">
+                <div class="panel-header"><div class="panel-title"><span class="drag-handle" title="Drag to reorder">⋮⋮</span>Bit Field Extractor</div></div>
+                <div class="extractor-row">
+                    <div class="input-group"><label>Start Bit</label><input type="number" id="extractStart" min="0" max="63" value="0" /></div>
+                    <div class="input-group"><label>Length</label><input type="number" id="extractLength" min="1" max="64" value="8" /></div>
+                    <div class="input-group extractor-result"><label>Extracted Value</label><div class="output-item" style="margin: 0; padding: 8px 10px;"><div class="output-value" id="extractedValue">—</div><div class="info-details" id="extractedDetails">Bits 0-7</div></div></div>
+                </div>
+            </div>
+
+            <div class="panel" id="panel-crc" data-panel="crc" draggable="true">
+                <div class="panel-header"><div class="panel-title"><span class="drag-handle" title="Drag to reorder">⋮⋮</span>Checksum & CRC</div></div>
+                <div class="crc-controls">
+                    <label style="margin:0; white-space:nowrap;">Byte Count:</label>
+                    <div class="crc-slider-container"><input type="range" id="crcByteCount" min="1" max="8" value="8" class="crc-slider"><span id="crcByteCountLabel" style="font-size: 11px; font-family: monospace;">8 Bytes</span></div>
+                </div>
+                <div class="info-grid">
+                    <div class="info-item"><div class="info-label">Modbus CRC16 (A001)</div><div class="info-value" id="crcModbus">—</div><div class="info-details">Standard Modbus/RTU</div></div>
+                    <div class="info-item"><div class="info-label">CRC32 (Ethernet)</div><div class="info-value" id="crc32">—</div><div class="info-details">IEEE 802.3</div></div>
+                </div>
+            </div>
+
+            <div class="panel" id="panel-datatypes" data-panel="datatypes" draggable="true">
+                <div class="panel-header"><div class="panel-title"><span class="drag-handle" title="Drag to reorder">⋮⋮</span>PLC Data Types</div></div>
+                <div class="data-types-grid">
+                    <div class="dtype-item"><div class="dtype-label">SINT (8-bit)</div><div class="dtype-value" id="dtypeSint">—</div><div class="dtype-range">-128 to 127</div></div>
+                    <div class="dtype-item"><div class="dtype-label">USINT (8-bit)</div><div class="dtype-value" id="dtypeUsint">—</div><div class="dtype-range">0 to 255</div></div>
+                    <div class="dtype-item"><div class="dtype-label">INT (16-bit)</div><div class="dtype-value" id="dtypeInt">—</div><div class="dtype-range">-32,768 to 32,767</div></div>
+                    <div class="dtype-item"><div class="dtype-label">UINT (16-bit)</div><div class="dtype-value" id="dtypeUint">—</div><div class="dtype-range">0 to 65,535</div></div>
+                    <div class="dtype-item"><div class="dtype-label">DINT (32-bit)</div><div class="dtype-value" id="dtypeDint">—</div><div class="dtype-range">-2.1B to 2.1B</div></div>
+                    <div class="dtype-item"><div class="dtype-label">UDINT (32-bit)</div><div class="dtype-value" id="dtypeUdint">—</div><div class="dtype-range">0 to 4.3B</div></div>
+                    <div class="dtype-item"><div class="dtype-label">LINT (64-bit)</div><div class="dtype-value" id="dtypeLint">—</div><div class="dtype-range">-9.2E18 to 9.2E18</div></div>
+                    <div class="dtype-item"><div class="dtype-label">ULINT (64-bit)</div><div class="dtype-value" id="dtypeUlint">—</div><div class="dtype-range">0 to 18.4E18</div></div>
+                </div>
+            </div>
+
+            <div class="panel" id="panel-modbus" data-panel="modbus" draggable="true">
+                <div class="panel-header"><div class="panel-title"><span class="drag-handle" title="Drag to reorder">⋮⋮</span>Modbus Registers (16-bit)</div></div>
+                <div class="modbus-registers" id="modbusRegisters"></div>
+                <div class="info-details" style="margin-top: 8px;">Register order based on endianness. 64-bit value spans 4 registers.</div>
+            </div>
+
+            <div class="panel" id="panel-history" data-panel="history" draggable="true">
+                <div class="panel-header"><div class="panel-title"><span class="drag-handle" title="Drag to reorder">⋮⋮</span>History (Tape)</div><button class="btn" onclick="clearHistory()" style="padding: 2px 6px; font-size: 9px;">Clear</button></div>
+                <div class="history-list" id="historyList"><div class="history-item" style="justify-content:center; color: var(--text-muted); cursor: default;">No history yet</div></div>
+            </div>
+
+            <div class="panel" id="panel-floats" data-panel="floats" draggable="true">
+                <div class="panel-header"><div class="panel-title"><span class="drag-handle" title="Drag to reorder">⋮⋮</span>IEEE 754 Float Interpretation</div></div>
+                <div class="info-grid">
+                    <div class="info-item"><div class="info-label">REAL (32-bit Float)</div><div class="info-value" id="float32Value">—</div><div class="info-details" id="float32Details"></div></div>
+                    <div class="info-item"><div class="info-label">LREAL (64-bit Double)</div><div class="info-value" id="float64Value">—</div><div class="info-details" id="float64Details"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="brand-footer"><span>SS Automation & Controls, LLC</span> — Service Simplified</div>
+    </div>
+
+    <div class="toast" id="toast">Copied to clipboard!</div>
+
+    <div class="modal-overlay" id="importModal">
+        <div class="modal">
+            <div class="modal-title">Import Layout</div>
+            <div class="modal-body"><textarea id="importData" placeholder="Paste exported layout JSON here..."></textarea></div>
+            <div class="modal-actions"><button class="btn" onclick="closeImportModal()">Cancel</button><button class="btn primary" onclick="doImport()">Import</button></div>
+        </div>
+    </div>
+
+    <script>
+        const MAX_64BIT = BigInt('18446744073709551615');
+        const SIGNED_64_MIN = BigInt('-9223372036854775808');
+        const SIGNED_64_MAX = BigInt('9223372036854775807');
+        const ADVANCED_PANELS = ['binaryeditor', 'bitwise', 'extractor', 'crc', 'datatypes', 'modbus', 'history', 'floats'];
+        const DEFAULT_ORDER = ['input', 'conversions', 'binaryeditor', 'bitwise', 'extractor', 'crc', 'datatypes', 'modbus', 'history', 'floats'];
+
+        let currentBase = '10', customBase = 8, currentValue = BigInt(0), isLittleEndian = true, isSigned = false, bitGrouping = 4, isAdvancedMode = true, panelOrder = [...DEFAULT_ORDER], floatPrecision = 32, crcByteCount = 8, history = [];
+
+        const html = document.documentElement, themeToggle = document.getElementById('themeToggle'), densityBtn = document.getElementById('densityBtn'), endianBtn = document.getElementById('endianBtn'), endianBadge = document.getElementById('endianBadge'), valueInput = document.getElementById('valueInput'), inputHint = document.getElementById('inputHint'), customBaseWrapper = document.getElementById('customBaseWrapper'), customBaseInput = document.getElementById('customBase'), floatOptionsWrapper = document.getElementById('floatOptionsWrapper'), signedWrapper = document.getElementById('signedWrapper'), signedCheckbox = document.getElementById('signedMode'), bitGroupingSelect = document.getElementById('bitGrouping'), errorDisplay = document.getElementById('errorDisplay'), bitGrid = document.getElementById('bitGrid'), extractStart = document.getElementById('extractStart'), extractLength = document.getElementById('extractLength'), crcByteCountInput = document.getElementById('crcByteCount'), crcByteCountLabel = document.getElementById('crcByteCountLabel'), historyList = document.getElementById('historyList'), maskInput = document.getElementById('maskInput'), toast = document.getElementById('toast'), panelsContainer = document.getElementById('panelsContainer'), simpleModeBtn = document.getElementById('simpleModeBtn'), advancedModeBtn = document.getElementById('advancedModeBtn'), importModal = document.getElementById('importModal');
+
+        function loadSavedState() { const savedTheme = localStorage.getItem('bitbench-theme') || 'dark'; html.setAttribute('data-theme', savedTheme); const savedDensity = localStorage.getItem('bitbench-density') || 'comfortable'; html.setAttribute('data-density', savedDensity); if(savedDensity === 'compact') densityBtn.textContent = 'Normal'; const savedMode = localStorage.getItem('bitbench-mode'); if (savedMode !== null) isAdvancedMode = savedMode === 'advanced'; const savedOrder = localStorage.getItem('bitbench-order'); if (savedOrder) { try { panelOrder = JSON.parse(savedOrder); } catch (e) {} } updateModeUI(); applyPanelOrder(); }
+
+        simpleModeBtn.addEventListener('click', () => { isAdvancedMode = false; localStorage.setItem('bitbench-mode', 'simple'); updateModeUI(); });
+        advancedModeBtn.addEventListener('click', () => { isAdvancedMode = true; localStorage.setItem('bitbench-mode', 'advanced'); updateModeUI(); });
+        function updateModeUI() { simpleModeBtn.classList.toggle('active', !isAdvancedMode); advancedModeBtn.classList.toggle('active', isAdvancedMode); ADVANCED_PANELS.forEach(panelId => { const panel = document.getElementById('panel-' + panelId); if (panel) panel.classList.toggle('hidden', !isAdvancedMode); }); }
+
+        let draggedPanel = null;
+        panelsContainer.addEventListener('dragstart', (e) => { const panel = e.target.closest('.panel[draggable="true"]'); if (!panel) return; draggedPanel = panel; panel.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; });
+        panelsContainer.addEventListener('dragend', (e) => { if (draggedPanel) { draggedPanel.classList.remove('dragging'); draggedPanel = null; } document.querySelectorAll('.panel').forEach(p => p.classList.remove('drag-over')); });
+        panelsContainer.addEventListener('dragover', (e) => { e.preventDefault(); const panel = e.target.closest('.panel'); if (!panel || panel === draggedPanel || panel.dataset.fixed === 'true') return; e.dataTransfer.dropEffect = 'move'; document.querySelectorAll('.panel').forEach(p => p.classList.remove('drag-over')); panel.classList.add('drag-over'); });
+        panelsContainer.addEventListener('drop', (e) => { e.preventDefault(); const targetPanel = e.target.closest('.panel'); if (!targetPanel || targetPanel === draggedPanel || targetPanel.dataset.fixed === 'true') return; const panels = [...panelsContainer.querySelectorAll('.panel')]; const draggedIndex = panels.indexOf(draggedPanel); const targetIndex = panels.indexOf(targetPanel); if (draggedIndex < targetIndex) targetPanel.after(draggedPanel); else targetPanel.before(draggedPanel); savePanelOrder(); document.querySelectorAll('.panel').forEach(p => p.classList.remove('drag-over')); });
+        function savePanelOrder() { const panels = [...panelsContainer.querySelectorAll('.panel')]; panelOrder = panels.map(p => p.dataset.panel); localStorage.setItem('bitbench-order', JSON.stringify(panelOrder)); }
+        function applyPanelOrder() { const panels = panelOrder.map(id => document.getElementById('panel-' + id)).filter(Boolean); panels.forEach(panel => panelsContainer.appendChild(panel)); }
+
+        document.getElementById('exportTemplateBtn').addEventListener('click', () => { const template = { version: 1, mode: isAdvancedMode ? 'advanced' : 'simple', order: panelOrder, theme: html.getAttribute('data-theme'), endian: isLittleEndian ? 'little' : 'big' }; navigator.clipboard.writeText(JSON.stringify(template, null, 2)).then(() => showToast('Layout exported to clipboard!')); });
+        document.getElementById('importTemplateBtn').addEventListener('click', () => { importModal.classList.add('show'); document.getElementById('importData').value = ''; document.getElementById('importData').focus(); });
+        function closeImportModal() { importModal.classList.remove('show'); }
+        function doImport() { const data = document.getElementById('importData').value.trim(); try { const template = JSON.parse(data); if (template.mode) { isAdvancedMode = template.mode === 'advanced'; localStorage.setItem('bitbench-mode', template.mode); } if (template.order && Array.isArray(template.order)) { panelOrder = template.order; localStorage.setItem('bitbench-order', JSON.stringify(panelOrder)); } if (template.theme) { html.setAttribute('data-theme', template.theme); localStorage.setItem('bitbench-theme', template.theme); } if (template.endian) { isLittleEndian = template.endian === 'little'; endianBtn.textContent = isLittleEndian ? 'Little' : 'Big'; endianBadge.textContent = isLittleEndian ? 'Little Endian' : 'Big Endian'; endianBadge.className = 'endian-badge ' + (isLittleEndian ? 'little' : 'big'); } updateModeUI(); applyPanelOrder(); updateAllOutputs(); closeImportModal(); showToast('Layout imported successfully!'); } catch (e) { showToast('Invalid template data'); } }
+        importModal.addEventListener('click', (e) => { if (e.target === importModal) closeImportModal(); });
+
+        function showToast(message) { toast.textContent = message; toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 2000); }
+
+        themeToggle.addEventListener('click', () => { const current = html.getAttribute('data-theme'); let next; if (current === 'dark') next = 'light'; else if (current === 'light') next = 'high-contrast'; else next = 'dark'; html.setAttribute('data-theme', next); localStorage.setItem('bitbench-theme', next); });
+        densityBtn.addEventListener('click', () => { const current = html.getAttribute('data-density'); const next = current === 'comfortable' ? 'compact' : 'comfortable'; html.setAttribute('data-density', next); localStorage.setItem('bitbench-density', next); densityBtn.textContent = next === 'compact' ? 'Normal' : 'Compact'; });
+        endianBtn.addEventListener('click', () => { isLittleEndian = !isLittleEndian; endianBtn.textContent = isLittleEndian ? 'Little' : 'Big'; endianBadge.textContent = isLittleEndian ? 'Little Endian' : 'Big Endian'; endianBadge.className = 'endian-badge ' + (isLittleEndian ? 'little' : 'big'); convert(); });
+        signedCheckbox.addEventListener('change', () => { isSigned = signedCheckbox.checked; convert(); });
+        bitGroupingSelect.addEventListener('change', () => { bitGrouping = parseInt(bitGroupingSelect.value); renderBitGrid(); });
+
+        document.querySelectorAll('.base-tab').forEach(tab => { tab.addEventListener('click', () => { document.querySelectorAll('.base-tab').forEach(t => t.classList.remove('active')); tab.classList.add('active'); const base = tab.dataset.base; currentBase = base; customBaseWrapper.style.display = (base === 'custom') ? 'block' : 'none'; floatOptionsWrapper.style.display = (base === 'float') ? 'block' : 'none'; if (base === 'float' || base === 'ascii') { signedWrapper.style.opacity = '0.5'; signedWrapper.style.pointerEvents = 'none'; } else { signedWrapper.style.opacity = '1'; signedWrapper.style.pointerEvents = 'auto'; } if (base === 'custom') { const val = parseInt(customBaseInput.value); currentBase = isNaN(val) ? '10' : val.toString(); } updateHint(); convert(); }); });
+        document.querySelectorAll('input[name="floatPrec"]').forEach(radio => { radio.addEventListener('change', (e) => { floatPrecision = parseInt(e.target.value); if (currentBase === 'float') convert(); }); });
+        customBaseInput.addEventListener('input', () => { let val = parseInt(customBaseInput.value); if (val < 2) val = 2; if (val > 16) val = 16; customBase = val; currentBase = val.toString(); updateHint(); convert(); });
+
+        valueInput.addEventListener('input', convert);
+        valueInput.addEventListener('change', () => addToHistory(currentValue));
+        crcByteCountInput.addEventListener('input', () => { crcByteCount = parseInt(crcByteCountInput.value); crcByteCountLabel.textContent = crcByteCount + ' Bytes'; updateCRC(); });
+
+        document.getElementById('clearBitsBtn').addEventListener('click', () => { addToHistory(currentValue); clearBits(); });
+        document.getElementById('invertBitsBtn').addEventListener('click', () => { addToHistory(currentValue); invertBits(); });
+        document.getElementById('shiftLeftBtn').addEventListener('click', () => { addToHistory(currentValue); shiftLeft(); });
+        document.getElementById('shiftRightBtn').addEventListener('click', () => { addToHistory(currentValue); shiftRight(); });
+        document.getElementById('rotateLeftBtn').addEventListener('click', () => { addToHistory(currentValue); rotateLeft(); });
+        document.getElementById('rotateRightBtn').addEventListener('click', () => { addToHistory(currentValue); rotateRight(); });
+        document.getElementById('copyAllBtn').addEventListener('click', copyAll);
+
+        extractStart.addEventListener('input', updateExtractor);
+        extractLength.addEventListener('input', updateExtractor);
+
+        document.addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return; switch(e.key.toLowerCase()) { case 'c': addToHistory(currentValue); clearBits(); break; case 'i': addToHistory(currentValue); invertBits(); break; case 'arrowleft': e.preventDefault(); addToHistory(currentValue); shiftLeft(); break; case 'arrowright': e.preventDefault(); addToHistory(currentValue); shiftRight(); break; } });
+
+        function clearBits() { currentValue = BigInt(0); valueInput.value = '0'; updateAllOutputs(); }
+        function invertBits() { currentValue = currentValue ^ MAX_64BIT; updateValueInputFromCurrent(); updateAllOutputs(); }
+        function shiftLeft() { currentValue = (currentValue << BigInt(1)) & MAX_64BIT; updateValueInputFromCurrent(); updateAllOutputs(); }
+        function shiftRight() { currentValue = currentValue >> BigInt(1); updateValueInputFromCurrent(); updateAllOutputs(); }
+        function rotateLeft() { const msb = (currentValue >> BigInt(63)) & BigInt(1); currentValue = ((currentValue << BigInt(1)) | msb) & MAX_64BIT; updateValueInputFromCurrent(); updateAllOutputs(); }
+        function rotateRight() { const lsb = currentValue & BigInt(1); currentValue = (currentValue >> BigInt(1)) | (lsb << BigInt(63)); updateValueInputFromCurrent(); updateAllOutputs(); }
+
+        function applyEndianPattern(pattern) { addToHistory(currentValue); const bytes = new Uint8Array(8); const view = new DataView(bytes.buffer); view.setBigUint64(0, currentValue, false); const newBytes = new Uint8Array(8); for (let i = 0; i < 8; i += 4) { const b0 = bytes[i], b1 = bytes[i+1], b2 = bytes[i+2], b3 = bytes[i+3]; if (pattern === 'ABCD') { newBytes[i] = b0; newBytes[i+1] = b1; newBytes[i+2] = b2; newBytes[i+3] = b3; } else if (pattern === 'DCBA') { newBytes[i] = b3; newBytes[i+1] = b2; newBytes[i+2] = b1; newBytes[i+3] = b0; } else if (pattern === 'BADC') { newBytes[i] = b1; newBytes[i+1] = b0; newBytes[i+2] = b3; newBytes[i+3] = b2; } else if (pattern === 'CDAB') { newBytes[i] = b2; newBytes[i+1] = b3; newBytes[i+2] = b0; newBytes[i+3] = b1; } } const newView = new DataView(newBytes.buffer); currentValue = newView.getBigUint64(0, false); updateValueInputFromCurrent(); updateAllOutputs(); }
+        function updateValueInputFromCurrent() { if (currentBase !== 'float' && currentBase !== 'ascii') valueInput.value = formatValueForCurrentBase(currentValue); }
+        function toggleBit(bitIndex) { addToHistory(currentValue); const mask = BigInt(1) << BigInt(bitIndex); currentValue = currentValue ^ mask; if (currentValue < 0) currentValue = BigInt(0); if (currentValue > MAX_64BIT) currentValue = MAX_64BIT; updateValueInputFromCurrent(); updateAllOutputs(); }
+
+        function doBitwise(op) { const maskStr = maskInput.value.trim(); if(!maskStr) { showError("Please enter a mask value"); return; } try { let maskVal = BigInt(0); if (maskStr.startsWith('0x') || maskStr.startsWith('0X')) maskVal = BigInt(maskStr); else if (maskStr.startsWith('0b') || maskStr.startsWith('0B')) maskVal = BigInt(maskStr); else maskVal = BigInt(maskStr); addToHistory(currentValue); switch(op) { case 'AND': currentValue = currentValue & maskVal; break; case 'OR': currentValue = currentValue | maskVal; break; case 'XOR': currentValue = currentValue ^ maskVal; break; case 'NAND': currentValue = (currentValue & maskVal) ^ MAX_64BIT; break; case 'NOR': currentValue = (currentValue | maskVal) ^ MAX_64BIT; break; } if (currentValue > MAX_64BIT) currentValue = currentValue & MAX_64BIT; if (currentValue < 0) currentValue = BigInt(0); updateValueInputFromCurrent(); updateAllOutputs(); hideError(); } catch(e) { showError("Invalid Mask Value"); } }
+
+        function addToHistory(val) { if (history.length > 0 && history[0].val === val) return; history.unshift({ val: val, ts: new Date().toLocaleTimeString() }); if (history.length > 10) history.pop(); renderHistory(); }
+        function renderHistory() { historyList.innerHTML = ''; if (history.length === 0) { historyList.innerHTML = '<div class="history-item" style="justify-content:center; color: var(--text-muted); cursor: default;">No history yet</div>'; return; } history.forEach(item => { const div = document.createElement('div'); div.className = 'history-item'; div.innerHTML = `<div class="history-val">0x${item.val.toString(16).toUpperCase()}</div><div class="history-meta">${item.ts}</div>`; div.onclick = () => { addToHistory(currentValue); currentValue = item.val; updateValueInputFromCurrent(); updateAllOutputs(); }; historyList.appendChild(div); }); }
+        function clearHistory() { history = []; renderHistory(); }
+
+        function copyAll() { const lines = [`BitBench Export`, `==============`, `Decimal: ${document.getElementById('decOutput').textContent}`, `Hex: ${document.getElementById('hexOutput').textContent}`, `Binary: ${document.getElementById('binOutput').textContent}`, `Modbus CRC16: ${document.getElementById('crcModbus').textContent}`, `PLC Data Types:`, `SINT: ${document.getElementById('dtypeSint').textContent}`, `INT: ${document.getElementById('dtypeInt').textContent}`, `DINT: ${document.getElementById('dtypeDint').textContent}`, `REAL: ${document.getElementById('float32Value').textContent}`]; navigator.clipboard.writeText(lines.join('\n')).then(() => showToast('All conversions copied to clipboard!')); }
+
+        function updateHint() { const cBase = currentBase; if (cBase === 'float') inputHint.textContent = `Enter a floating point number (e.g. 12.5, -0.01). Mode: ${floatPrecision}-bit.`; else if (cBase === 'ascii') inputHint.textContent = 'Enter text characters (max 8 chars). Packs LSB to MSB based on Endianness.'; else if (cBase === '2') inputHint.textContent = 'Binary (0-1) — prefix: 0b or 2#'; else if (cBase === '10') inputHint.textContent = 'Decimal (0-9)'; else if (cBase === '16') inputHint.textContent = 'Hex (0-9, A-F) — prefix: 0x or 16#'; else if (cBase === '8') inputHint.textContent = 'Octal (0-7) — prefix: 0o or 8#'; else inputHint.textContent = `Base-${cBase} digits (${getValidChars(parseInt(cBase))})`; }
+        function getValidChars(base) { return '0123456789ABCDEF'.substring(0, base); }
+        function isValidForBase(str, base) { if (!str) return true; if (base === 'float' || base === 'ascii') return true; const validChars = getValidChars(parseInt(base)).toLowerCase(); return str.toLowerCase().split('').every(c => validChars.includes(c)); }
+
+        function parseInputWithPrefix(input) { input = input.trim(); if (currentBase === 'float' || currentBase === 'ascii') return { value: input, base: currentBase }; if (input.startsWith('0x') || input.startsWith('0X')) return { value: input.substring(2), base: '16' }; if (input.startsWith('0b') || input.startsWith('0B')) return { value: input.substring(2), base: '2' }; if (input.startsWith('0o') || input.startsWith('0O')) return { value: input.substring(2), base: '8' }; const iecMatch = input.match(/^(\d+)#(.+)$/); if (iecMatch) { const base = parseInt(iecMatch[1]); if (base >= 2 && base <= 16) return { value: iecMatch[2], base: base.toString() }; } return { value: input, base: currentBase }; }
+
+        function convert() { let rawInput = valueInput.value; if (!rawInput) { currentValue = BigInt(0); updateAllOutputs(); return; } const parsed = parseInputWithPrefix(rawInput); const inputVal = parsed.value; const parseBase = parsed.base; try { if (parseBase === 'ascii') { const chars = inputVal.substring(0, 8); const bytes = new Uint8Array(8).fill(0); for(let i=0; i<chars.length; i++) bytes[i] = chars.charCodeAt(i); const view = new DataView(bytes.buffer); currentValue = view.getBigUint64(0, isLittleEndian); hideError(); } else if (parseBase === 'float') { const fVal = parseFloat(inputVal); if (isNaN(fVal)) { if (inputVal === '-' || inputVal === '.') return; throw new Error("Invalid float"); } const buffer = new ArrayBuffer(8); const view = new DataView(buffer); if (floatPrecision === 32) { view.setFloat32(0, fVal, isLittleEndian); const iVal = view.getUint32(0, isLittleEndian); currentValue = BigInt(iVal); } else { view.setFloat64(0, fVal, isLittleEndian); currentValue = view.getBigUint64(0, isLittleEndian); } hideError(); } else { let cleanInput = inputVal.toUpperCase(); if (!isValidForBase(cleanInput, parseBase)) { showError(`Invalid character for base ${parseBase}. Valid: ${getValidChars(parseInt(parseBase))}`); return; } let value; if (isSigned && cleanInput.startsWith('-')) { const absInput = cleanInput.substring(1); let absValue = parseValueInBase(absInput, parseInt(parseBase)); value = -absValue; if (value < SIGNED_64_MIN) throw new Error("Underflow"); currentValue = (MAX_64BIT + BigInt(1)) + value; } else { value = parseValueInBase(cleanInput, parseInt(parseBase)); if (value > MAX_64BIT) throw new Error("Overflow"); currentValue = value; } hideError(); } updateAllOutputs(); } catch (e) { if (parseBase !== 'float') showError('Invalid input: ' + e.message); } }
+
+        function parseValueInBase(str, base) { if (base === 10) return BigInt(str); let value = BigInt(0); for (const char of str) { const digit = parseInt(char, 16); value = value * BigInt(base) + BigInt(digit); } return value; }
+
+        function updateAllOutputs() { updateBaseOutputs(); updateGrayCode(); updateIPAddress(); updateDataTypes(); updateFloatInterpretation(); updateAsciiOutput(); updateModbusRegisters(); updateExtractor(); updateCRC(); renderBitGrid(); }
+
+        function updateBaseOutputs() { const value = currentValue; let decValue; if (isSigned && value > SIGNED_64_MAX) { decValue = value - (MAX_64BIT + BigInt(1)); setOutput('decOutput', decValue.toString()); } else { setOutput('decOutput', value.toString()); } setOutput('hexOutput', '0x' + value.toString(16).toUpperCase()); setOutput('binOutput', formatBinary(value)); setOutput('octOutput', value.toString(8)); setBcdOutput(value); }
+        function updateGrayCode() { const value = currentValue; const gray = value ^ (value >> BigInt(1)); setOutput('grayOutput', '0b' + gray.toString(2)); }
+        function updateIPAddress() { const value32 = Number(currentValue & BigInt(0xFFFFFFFF)); let octets; if (isLittleEndian) { octets = [value32 & 0xFF, (value32 >> 8) & 0xFF, (value32 >> 16) & 0xFF, (value32 >> 24) & 0xFF].reverse(); } else { octets = [(value32 >> 24) & 0xFF, (value32 >> 16) & 0xFF, (value32 >> 8) & 0xFF, value32 & 0xFF]; } setOutput('ipOutput', octets.join('.')); }
+        function formatBinary(value) { let bin = value.toString(2); const padding = (8 - (bin.length % 8)) % 8; bin = '0'.repeat(padding) + bin; return bin.match(/.{1,8}/g).join(' '); }
+        function formatValueForCurrentBase(value) { if (currentBase === '10') return value.toString(); return value.toString(parseInt(currentBase)).toUpperCase(); }
+        function setBcdOutput(value) { if (value > BigInt('9999999999999999')) { document.getElementById('bcdOutput').textContent = 'Too large'; document.getElementById('bcdOutput').className = 'output-value warning'; return; } const decStr = value.toString(); let bcd = ''; for (const digit of decStr) bcd += parseInt(digit).toString(2).padStart(4, '0') + ' '; setOutput('bcdOutput', bcd.trim()); }
+
+        function updateModbusRegisters() { const container = document.getElementById('modbusRegisters'); container.innerHTML = ''; const words = []; let v = currentValue; for (let i = 0; i < 4; i++) { words.push(Number(v & BigInt(0xFFFF))); v = v >> BigInt(16); } const displayWords = isLittleEndian ? words : [...words].reverse(); const labels = isLittleEndian ? ['Reg 0 (LSW)', 'Reg 1', 'Reg 2', 'Reg 3 (MSW)'] : ['Reg 0 (MSW)', 'Reg 1', 'Reg 2', 'Reg 3 (LSW)']; displayWords.forEach((word, i) => { const div = document.createElement('div'); div.className = 'modbus-reg'; div.innerHTML = `<div class="modbus-reg-label">${labels[i]}</div><div class="modbus-reg-value">${word} (0x${word.toString(16).toUpperCase().padStart(4, '0')})</div>`; container.appendChild(div); }); }
+
+        function updateCRC() { const allBytes = getBytes(currentValue); const bytesToProcess = allBytes.slice(0, crcByteCount); const modbus = calculateCRC16Modbus(bytesToProcess); document.getElementById('crcModbus').textContent = `0x${modbus.toString(16).toUpperCase().padStart(4,'0')}`; const crc32 = calculateCRC32(bytesToProcess); document.getElementById('crc32').textContent = `0x${crc32.toString(16).toUpperCase().padStart(8,'0')}`; }
+        function calculateCRC16Modbus(buffer) { let crc = 0xFFFF; for (let pos = 0; pos < buffer.length; pos++) { crc ^= buffer[pos]; for (let i = 8; i !== 0; i--) { if ((crc & 0x0001) !== 0) { crc >>= 1; crc ^= 0xA001; } else crc >>= 1; } } return crc; }
+        function calculateCRC32(buffer) { let crc = 0xFFFFFFFF; for (let i = 0; i < buffer.length; i++) { crc ^= buffer[i]; for (let j = 0; j < 8; j++) { if ((crc & 1) !== 0) crc = (crc >>> 1) ^ 0xEDB88320; else crc = crc >>> 1; } } return (crc ^ 0xFFFFFFFF) >>> 0; }
+
+        function updateExtractor() { const start = parseInt(extractStart.value) || 0; const length = parseInt(extractLength.value) || 1; const end = Math.min(start + length - 1, 63); const mask = (BigInt(1) << BigInt(length)) - BigInt(1); const extracted = (currentValue >> BigInt(start)) & mask; document.getElementById('extractedValue').textContent = `${extracted} (0x${extracted.toString(16).toUpperCase()})`; document.getElementById('extractedDetails').textContent = `Bits ${start}-${end} (${length} bits)`; }
+
+        function updateDataTypes() { const value = currentValue; const bytes = getBytes(value); const usint = bytes[0]; setDataType('dtypeUsint', usint, 0, 255); const sint = usint > 127 ? usint - 256 : usint; setDataType('dtypeSint', sint, -128, 127); const uint = bytes[0] | (bytes[1] << 8); setDataType('dtypeUint', uint, 0, 65535); const int16 = uint > 32767 ? uint - 65536 : uint; setDataType('dtypeInt', int16, -32768, 32767); const udint = bytes[0] | (bytes[1] << 8) | (bytes[2] << 16) | (bytes[3] << 24); const udintVal = udint >>> 0; setDataType('dtypeUdint', udintVal, 0, 4294967295); const dint = udint | 0; setDataType('dtypeDint', dint, -2147483648, 2147483647); setDataType('dtypeUlint', value.toString(), BigInt(0), MAX_64BIT); let lint; if (value > SIGNED_64_MAX) lint = value - (MAX_64BIT + BigInt(1)); else lint = value; setDataType('dtypeLint', lint.toString(), SIGNED_64_MIN, SIGNED_64_MAX); }
+
+        function getBytes(value) { const bytes = []; let v = value; for (let i = 0; i < 8; i++) { bytes.push(Number(v & BigInt(0xFF))); v = v >> BigInt(8); } return isLittleEndian ? bytes : bytes.reverse(); }
+        function setDataType(id, value, min, max) { const el = document.getElementById(id); const numVal = typeof value === 'string' ? BigInt(value) : BigInt(value); const minVal = BigInt(min); const maxVal = BigInt(max); if (numVal >= minVal && numVal <= maxVal) { el.textContent = value.toLocaleString ? Number(value).toLocaleString() : value; el.className = 'dtype-value'; } else { el.textContent = 'OVERFLOW'; el.className = 'dtype-value overflow'; } }
+
+        function updateFloatInterpretation() { const bytes = getBytes(currentValue); const float32Bytes = bytes.slice(0, 4); const float32Buffer = new ArrayBuffer(4); const float32View = new DataView(float32Buffer); float32Bytes.forEach((b, i) => float32View.setUint8(i, b)); const float32 = float32View.getFloat32(0, isLittleEndian); document.getElementById('float32Value').textContent = formatFloat(float32); document.getElementById('float32Details').textContent = getFloatDetails32(float32Bytes, isLittleEndian); const float64Buffer = new ArrayBuffer(8); const float64View = new DataView(float64Buffer); bytes.forEach((b, i) => float64View.setUint8(i, b)); const float64 = float64View.getFloat64(0, isLittleEndian); document.getElementById('float64Value').textContent = formatFloat(float64); document.getElementById('float64Details').textContent = getFloatDetails64(bytes, isLittleEndian); }
+        function formatFloat(value) { if (isNaN(value)) return 'NaN'; if (!isFinite(value)) return value > 0 ? '+Infinity' : '-Infinity'; if (Math.abs(value) < 0.0001 || Math.abs(value) >= 1000000) return value.toExponential(6); return value.toPrecision(7); }
+        function getFloatDetails32(bytes, littleEndian) { const view = new DataView(new Uint8Array(bytes).buffer); const bits = view.getUint32(0, littleEndian); const sign = (bits >>> 31) ? '-' : '+'; const exp = ((bits >>> 23) & 0xFF) - 127; const mantissa = bits & 0x7FFFFF; return `Sign: ${sign}, Exp: ${exp}, Mantissa: 0x${mantissa.toString(16).toUpperCase()}`; }
+        function getFloatDetails64(bytes, littleEndian) { const view = new DataView(new Uint8Array(bytes).buffer); const high = view.getUint32(littleEndian ? 4 : 0, littleEndian); const sign = (high >>> 31) ? '-' : '+'; const exp = ((high >>> 20) & 0x7FF) - 1023; return `Sign: ${sign}, Exp: ${exp}`; }
+
+        function updateAsciiOutput() { const bytes = getBytes(currentValue); const container = document.getElementById('asciiOutput'); container.innerHTML = ''; bytes.forEach(b => { const span = document.createElement('span'); span.className = 'ascii-char'; if (b >= 32 && b <= 126) span.textContent = String.fromCharCode(b); else if (b === 0) { span.textContent = 'NUL'; span.className += ' non-printable'; } else if (b === 10) { span.textContent = 'LF'; span.className += ' non-printable'; } else if (b === 13) { span.textContent = 'CR'; span.className += ' non-printable'; } else if (b === 9) { span.textContent = 'TAB'; span.className += ' non-printable'; } else { span.textContent = '·'; span.className += ' non-printable'; } container.appendChild(span); }); }
+
+        function renderBitGrid() { const value = currentValue; const binary = value.toString(2).padStart(64, '0'); bitGrid.innerHTML = ''; for (let row = 0; row < 2; row++) { const rowDiv = document.createElement('div'); rowDiv.className = 'bit-row'; const labelDiv = document.createElement('div'); labelDiv.className = 'bit-row-label'; labelDiv.textContent = row === 0 ? '63-32' : '31-0'; rowDiv.appendChild(labelDiv); const startBit = row === 0 ? 63 : 31; let groupDiv = document.createElement('div'); groupDiv.className = 'bit-group'; for (let i = 0; i < 32; i++) { const bitIndex = startBit - i; const bitValue = binary[63 - bitIndex]; const cellDiv = document.createElement('div'); cellDiv.className = 'bit-cell' + (bitValue === '1' ? ' active' : ''); cellDiv.onclick = () => toggleBit(bitIndex); const valueSpan = document.createElement('span'); valueSpan.className = 'bit-value'; valueSpan.textContent = bitValue; const indexSpan = document.createElement('span'); indexSpan.className = 'bit-index'; indexSpan.textContent = bitIndex; cellDiv.appendChild(valueSpan); cellDiv.appendChild(indexSpan); groupDiv.appendChild(cellDiv); if ((i + 1) % bitGrouping === 0 && i < 31) { rowDiv.appendChild(groupDiv); const sep = document.createElement('div'); if (bitGrouping === 8 && (i + 1) % 16 === 0) sep.className = 'word-separator'; else if (bitGrouping === 16) sep.className = 'word-separator'; else sep.className = 'byte-separator'; rowDiv.appendChild(sep); groupDiv = document.createElement('div'); groupDiv.className = 'bit-group'; } } rowDiv.appendChild(groupDiv); bitGrid.appendChild(rowDiv); } }
+
+        function setOutput(id, value) { const el = document.getElementById(id); el.textContent = value; el.classList.remove('empty'); }
+        function showError(msg) { errorDisplay.textContent = msg; errorDisplay.style.display = 'block'; }
+        function hideError() { errorDisplay.style.display = 'none'; }
+        function copyValue(id) { const el = document.getElementById(id); const text = el.textContent; if (text === '—' || text === 'OVERFLOW') return; navigator.clipboard.writeText(text.replace(/\s/g, '')).then(() => { const btn = el.parentElement.querySelector('.copy-btn'); btn.textContent = 'Copied!'; btn.classList.add('copied'); setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1500); }); }
+
+        loadSavedState();
+        updateHint();
+        updateAllOutputs();
+
+        // PWA Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(reg => console.log('[BitBench] Service Worker registered:', reg.scope))
+                    .catch(err => console.log('[BitBench] Service Worker registration failed:', err));
+            });
+        }
+
+        // PWA Install Prompt
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            console.log('[BitBench] Install prompt available');
+        });
+    </script>
+</body>
+</html>
